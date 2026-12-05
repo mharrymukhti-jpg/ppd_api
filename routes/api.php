@@ -16,43 +16,15 @@ Route::get('/divisions', function () {
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
-Route::middleware('auth:sanctum')->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout']);
-    Route::get('/profile', [AuthController::class, 'profile']);
-});
-
-// Endpoint khusus Admin
-Route::middleware(['auth:sanctum', 'role:admin'])->get('/admin/access', function (Request $request) {
-    return response()->json([
-        'message' => 'Akses Admin berhasil.',
-        'user' => $request->user(),
-    ]);
-});
-
-// Endpoint khusus Pengurus
-Route::middleware(['auth:sanctum', 'role:pengurus'])->get('/pengurus/access', function (Request $request) {
-    return response()->json([
-        'message' => 'Akses Pengurus berhasil.',
-        'user' => $request->user(),
-    ]);
-});
-
-// Endpoint khusus Anggota
-Route::middleware(['auth:sanctum', 'role:anggota'])->get('/anggota/access', function (Request $request) {
-    return response()->json([
-        'message' => 'Akses Anggota berhasil.',
-        'user' => $request->user(),
-    ]);
-});
 
 // API Manajemen Jadwal Dinas
 Route::middleware('auth:sanctum')->group(function () {
 
-    // Admin, Pengurus, dan Anggota
+    // Semua role dapat melihat jadwal sesuai kewenangannya
     Route::get('/events', [EventController::class, 'index']);
     Route::get('/events/{event}', [EventController::class, 'show']);
 
-    // Admin dan Pengurus
+    // Admin dan Pengurus dapat mengelola jadwal
     Route::middleware('role:admin,pengurus')->group(function () {
         Route::post('/events', [EventController::class, 'store']);
         Route::put('/events/{event}', [EventController::class, 'update']);
@@ -64,18 +36,23 @@ Route::middleware('auth:sanctum')->group(function () {
 // API Manajemen Prestasi
 Route::middleware('auth:sanctum')->group(function () {
 
-    // Semua role dapat melihat data sesuai kewenangannya
+    // Semua role dapat melihat prestasi sesuai kewenangannya
     Route::get('/achievements', [AchievementController::class, 'index']);
     Route::get('/achievements/{achievement}', [AchievementController::class, 'show']);
 
-    // Khusus Anggota untuk mengajukan prestasi
-    Route::middleware('role:anggota')->group(function () {
-        Route::post('/achievements', [AchievementController::class, 'store']);
-    });
-
-    // Khusus Admin dan Pengurus untuk memeriksa prestasi
-    // Khusus Admin dan Pengurus untuk mengelola prestasi
+    // Admin dan Pengurus dapat mengambil daftar anggota
     Route::middleware('role:admin,pengurus')->group(function () {
+
+        Route::get('/achievement-members', [
+            AchievementController::class,
+            'members'
+        ]);
+
+        // Menambahkan prestasi untuk anggota
+        Route::post('/achievements', [
+            AchievementController::class,
+            'store'
+        ]);
 
         // Mengedit prestasi
         Route::put('/achievements/{achievement}', [
