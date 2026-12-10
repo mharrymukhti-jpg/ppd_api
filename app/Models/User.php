@@ -19,6 +19,14 @@ class User extends Authenticatable
         'password',
         'role',
         'division_id',
+        'phone',
+        'birth_place',
+        'birth_date',
+        'gender',
+        'address',
+        'city',
+        'province',
+        'profile_photo_path',
     ];
 
     protected $hidden = [

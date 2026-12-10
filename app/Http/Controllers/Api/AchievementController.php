@@ -7,6 +7,7 @@ use App\Models\Achievement;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Storage;
 
 class AchievementController extends Controller
 {
@@ -99,7 +100,7 @@ class AchievementController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'achievement_date' => 'required|date',
-            'proof' => 'nullable|string|max:2048',
+            'proof' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
         if ($validator->fails()) {
@@ -133,6 +134,14 @@ class AchievementController extends Controller
         }
 
         $data = $validator->validated();
+
+        // Simpan foto dokumentasi jika ada
+        if ($request->hasFile('proof')) {
+            $data['proof'] = $request->file('proof')
+                ->store('achievement-proofs', 'public');
+        } else {
+            $data['proof'] = null;
+        }
 
         $data['division_id'] = $member->division_id;
         $data['status'] = 'approved';
@@ -208,7 +217,7 @@ class AchievementController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'achievement_date' => 'required|date',
-            'proof' => 'nullable|string|max:2048',
+            'proof' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
         if ($validator->fails()) {
@@ -218,7 +227,20 @@ class AchievementController extends Controller
             ], 422);
         }
 
-        $achievement->update($validator->validated());
+        $data = $validator->validated();
+
+        if ($request->hasFile('proof')) {
+            $fotoLama = $achievement->proof;
+
+            $data['proof'] = $request->file('proof')
+                ->store('achievement-proofs', 'public');
+
+            if ($fotoLama) {
+                Storage::disk('public')->delete($fotoLama);
+            }
+        }
+
+        $achievement->update($data);
 
         return response()->json([
             'message' => 'Prestasi berhasil diperbarui.',
@@ -229,6 +251,7 @@ class AchievementController extends Controller
             ]),
         ]);
     }
+
 
     // Admin dan Pengurus menghapus prestasi
     public function destroy(Request $request, Achievement $achievement)

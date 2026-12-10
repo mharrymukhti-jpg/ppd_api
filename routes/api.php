@@ -20,6 +20,11 @@ Route::post('/login', [AuthController::class, 'login']);
 // API Manajemen Jadwal Dinas
 Route::middleware('auth:sanctum')->group(function () {
 
+    // API Profil Pengguna
+    Route::get('/profile', [AuthController::class, 'profile']);
+    Route::put('/profile', [AuthController::class, 'updateProfile']);
+    Route::post('/logout', [AuthController::class, 'logout']);
+
     // Semua role dapat melihat jadwal sesuai kewenangannya
     Route::get('/events', [EventController::class, 'index']);
     Route::get('/events/{event}', [EventController::class, 'show']);

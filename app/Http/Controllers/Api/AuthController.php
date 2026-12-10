@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Storage;
 
 class AuthController extends Controller
 {
@@ -71,12 +72,71 @@ class AuthController extends Controller
             'message' => 'Logout berhasil.',
         ]);
     }
-
-    // Profil pengguna
     public function profile(Request $request)
     {
+        $user = $request->user()->load('division');
+
         return response()->json([
-            'user' => $request->user()->load('division'),
+            'user' => $user,
+            'profile_photo_url' => $user->profile_photo_path
+                ? '/storage/' . $user->profile_photo_path
+                : null,
+        ]);
+    }
+
+    // Memperbarui profil pengguna
+    public function updateProfile(Request $request)
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255|unique:users,email,' . $user->id,
+
+            'phone' => 'sometimes|nullable|string|max:20',
+            'birth_place' => 'sometimes|nullable|string|max:100',
+            'birth_date' => 'sometimes|nullable|date|before_or_equal:today',
+            'gender' => 'sometimes|nullable|in:Laki-laki,Perempuan',
+            'address' => 'sometimes|nullable|string|max:1000',
+            'city' => 'sometimes|nullable|string|max:100',
+            'province' => 'sometimes|nullable|string|max:100',
+
+            'profile_photo' => 'sometimes|nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ]);
+
+        // Menghapus file dari data yang akan disimpan sebagai kolom biasa
+        unset($validated['profile_photo']);
+
+        $fotoLama = $user->profile_photo_path;
+
+        // Upload foto baru jika pengguna memilih foto
+        if ($request->hasFile('profile_photo')) {
+            $fotoBaru = $request->file('profile_photo')
+                ->store('profile-photos', 'public');
+
+            $validated['profile_photo_path'] = $fotoBaru;
+        }
+
+        // Memperbarui data pengguna
+        $user->update($validated);
+
+        // Menghapus foto lama setelah foto baru berhasil disimpan
+        if (
+            $request->hasFile('profile_photo') &&
+            $fotoLama &&
+            Storage::disk('public')->exists($fotoLama)
+        ) {
+            Storage::disk('public')->delete($fotoLama);
+        }
+
+        $user->load('division');
+
+        return response()->json([
+            'message' => 'Profil berhasil diperbarui.',
+            'user' => $user,
+            'profile_photo_url' => $user->profile_photo_path
+                ? '/storage/' . $user->profile_photo_path
+                : null,
         ]);
     }
 }
